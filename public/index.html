@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AK App</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- Welcome Screen -->
+    <div id="welcome" class="screen welcome-screen">
+      <h1>Welcome to AK App</h1>
+      <div class="welcome-buttons">
+        <button onclick="showSection('login')">Login</button>
+        <button onclick="showSection('register')">Register</button>
+      </div>
+      <canvas id="welcomeCanvas"></canvas>
+    </div>
+
+    <!-- Login Form -->
+    <div id="login" class="screen hidden animated-form">
+      <form id="loginForm" class="form-container">
+        <input
+          type="tel"
+          name="phone"
+          placeholder="Phone"
+          autocomplete="tel"
+          required
+        />
+        <input
+          type="password"
+          name="password"
+          placeholder="Password"
+          autocomplete="current-password"
+          required
+        />
+        <button type="submit">Login</button>
+        <p id="loginAttempts" class="error"></p>
+        <p>
+          New user?
+          <button type="button" onclick="showSection('register')">
+            Register
+          </button>
+        </p>
+      </form>
+    </div>
+
+    <!-- Register Form -->
+    <div id="register" class="screen hidden animated-form">
+      <form id="registerForm" class="form-container">
+        <input
+          type="text"
+          name="name"
+          placeholder="Name"
+          autocomplete="name"
+          required
+        />
+        <input
+          type="email"
+          name="email"
+          placeholder="Email"
+          autocomplete="email"
+          required
+        />
+        <input
+          type="tel"
+          name="phone"
+          placeholder="Phone"
+          autocomplete="tel"
+          required
+        />
+        <input
+          type="number"
+          name="age"
+          placeholder="Age"
+          autocomplete="off"
+          required
+        />
+        <input
+          type="password"
+          name="password"
+          placeholder="Password"
+          autocomplete="new-password"
+          required
+        />
+        <input type="file" name="profileImage" accept="image/*" required />
+        <button type="submit">Register</button>
+      </form>
+    </div>
+
+    <!-- Verification Animation -->
+    <div id="verification" class="screen hidden">
+      <div class="gradient-animation">
+        <h2>Verifying...</h2>
+        <div class="loading-spinner"></div>
+      </div>
+    </div>
+
+    <!-- OTP Popup -->
+    <div id="otpPopup" class="popup hidden">
+      <div class="otp-animation">
+        <h3>Enter OTP</h3>
+        <p>Code: <span id="otpCode"></span></p>
+        <input
+          type="text"
+          id="otpInput"
+          placeholder="Enter 5-digit code"
+          autocomplete="off"
+        />
+        <div class="otp-buttons">
+          <button onclick="verifyOTP()">Verify</button>
+          <button onclick="retryOTP()">Retry</button>
+          <button onclick="exitOTP()">Exit</button>
+        </div>
+        <p id="otpError" class="error"></p>
+      </div>
+    </div>
+
+    <!-- Main Page -->
+    <div id="main" class="screen hidden">
+      <header>
+        <div class="logo">AK App</div>
+        <button id="categoryHamburger" class="hamburger">☰</button>
+        <input type="text" placeholder="Search..." id="searchBar" />
+        <div class="user-stats">
+          <span id="likeCount">Likes: 0</span>
+          <span id="dislikeCount">Dislikes: 0</span>
+        </div>
+        <button id="profileHamburger" class="hamburger">👤</button>
+        <label class="toggle-switch">
+          <input type="checkbox" id="darkModeToggle" />
+          <span class="slider"></span>
+        </label>
+      </header>
+      <div id="categoryMenu" class="hamburger-menu hidden">
+        <button class="close-menu" onclick="closeMenu('categoryMenu')">
+          ×
+        </button>
+        <h3>Categories</h3>
+        <ul id="hamburgerCategoriesList" class="category-buttons"></ul>
+      </div>
+      <div class="left-sidebar">
+        <h3>Categories</h3>
+        <p id="categorySummary"></p>
+        <ul id="categoriesList" class="category-buttons"></ul>
+      </div>
+      <div class="reels-container" id="reelsContainer"></div>
+
+      <div
+        id="profileMenu"
+        class="hamburger-menu hidden"
+        style="right: 0; left: auto"
+      >
+        <button class="close-menu" onclick="closeMenu('profileMenu')">×</button>
+        <div
+          class="profile instagram-profile"
+          onclick="showSection('profileScreen')"
+        >
+          <div class="profile-header">
+            <img id="profileImgMobile" src="" alt="Profile" />
+            <div class="profile-info">
+              <h3 id="profileNameMobile"></h3>
+              <p id="profileUsernameMobile"></p>
+              <p id="profileAgeMobile"></p>
+            </div>
+          </div>
+          <button onclick="showEditProfile()">Edit Profile</button>
+        </div>
+        <div class="uploads">
+          <h3>Your Uploads</h3>
+          <input type="file" id="mediaUploadMobile" accept="image/*,video/*" />
+          <button onclick="uploadMedia()">Upload</button>
+          <button id="imagesBtnMobile">Images 📷</button>
+          <button id="videosBtnMobile">Videos 🎥</button>
+          <ul id="mediaListMobile" class="hidden"></ul>
+        </div>
+      </div>
+      <div class="right-sidebar">
+        <div
+          class="profile instagram-profile"
+          onclick="showSection('profileScreen')"
+        >
+          <div class="profile-header">
+            <img id="profileImg" src="" alt="Profile" />
+            <div class="profile-info">
+              <h3 id="profileName"></h3>
+              <p id="profileUsername"></p>
+              <p id="profileAge"></p>
+            </div>
+          </div>
+          <button onclick="showEditProfile()">Edit Profile</button>
+        </div>
+        <div class="uploads">
+          <h3>Your Uploads</h3>
+          <input type="file" id="mediaUpload" accept="image/*,video/*" />
+          <button onclick="uploadMedia()">Upload</button>
+          <button id="imagesBtn">Images 📷</button>
+          <button id="videosBtn">Videos 🎥</button>
+          <ul id="mediaList" class="hidden"></ul>
+        </div>
+      </div>
+      <canvas id="spaceCanvas"></canvas>
+      <canvas id="confettiCanvas"></canvas>
+    </div>
+
+    <!-- Profile Screen -->
+    <div id="profileScreen" class="screen hidden">
+      <header>
+        <button onclick="showSection('main')">Back</button>
+        <div class="logo">Profile</div>
+      </header>
+      <div class="profile-full profile-content">
+        <img id="profileImgFull" src="" alt="Profile" />
+        <h2 id="profileNameFull"></h2>
+        <p id="profileUsernameFull"></p>
+        <p id="profileEmailFull"></p>
+        <p id="profileAgeFull"></p>
+        <button onclick="showEditProfile()">Edit Profile</button>
+        <div class="user-stats-full">
+          <span id="likeCountFull">Likes: 0</span>
+          <span id="dislikeCountFull">Dislikes: 0</span>
+        </div>
+        <div class="uploads-full">
+          <h3>Your Uploads</h3>
+          <input type="file" id="mediaUploadFull" accept="image/*,video/*" />
+          <button onclick="uploadMedia()">Upload</button>
+          <button id="imagesBtnFull">Images 📷</button>
+          <button id="videosBtnFull">Videos 🎥</button>
+          <ul id="mediaListFull" class="hidden"></ul>
+        </div>
+        <div class="settings">
+          <button style="cursor: pointer">
+            <span>⚙️</span><a href="dashbaord.html">Settings</a>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Edit Profile Form -->
+    <div id="editProfile" class="popup hidden">
+      <form id="editForm" class="form-container">
+        <input type="text" name="name" placeholder="Name" autocomplete="name" />
+        <input
+          type="email"
+          name="email"
+          placeholder="Email"
+          autocomplete="email"
+        />
+        <input type="tel" name="phone" placeholder="Phone" autocomplete="tel" />
+        <input type="number" name="age" placeholder="Age" autocomplete="off" />
+        <input
+          type="password"
+          name="password"
+          placeholder="Password"
+          autocomplete="new-password"
+        />
+        <input type="file" name="profileImage" accept="image/*" />
+        <button type="submit">Save</button>
+        <button type="button" onclick="hideEditProfile()">Cancel</button>
+      </form>
+      <button type="button" class="logout-btn" onclick="confirmLogout()">
+        Logout
+      </button>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>

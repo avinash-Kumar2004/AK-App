@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ReelPulse Dashboard</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome for icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
+    />
+    <style>
+      :root {
+        --bg: linear-gradient(135deg, #1a1f44 0%, #2d2f5a 60%, #3a2f5a 100%);
+        --card-bg: rgba(28, 32, 60, 0.95);
+        --accent1: #ff6b9a; /* Pinkish Coral */
+        --accent2: #6b46c1; /* Rich Purple */
+        --accent3: #00d4ff; /* Bright Cyan */
+        --accent4: #f6ad55; /* Warm Amber */
+        --glow: rgba(255, 107, 154, 0.3); /* Pinkish glow effect */
+        --text: #e6e6fa;
+        --highlight: linear-gradient(
+          135deg,
+          rgba(0, 212, 255, 0.8),
+          rgba(107, 70, 193, 0.8)
+        );
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+        --sidebar-bg: linear-gradient(
+          180deg,
+          #2a2e5a 0%,
+          #1a1f44 70%,
+          #151933 100%
+        );
+      }
+
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Arial", sans-serif;
+        overflow-x: hidden; /* Prevent horizontal scrolling */
+        overflow-y: auto; /* Allow vertical scrolling */
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .dashboard-container {
+        display: flex;
+        flex: 1;
+        overflow-x: hidden; /* Prevent horizontal scrolling */
+        overflow-y: auto; /* Allow vertical scrolling */
+      }
+
+      /* Hamburger Menu */
+      .hamburger {
+        display: none;
+        font-size: 2rem;
+        color: #fff;
+        padding: 15px;
+        cursor: pointer;
+        background: none;
+        border: none;
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        z-index: 1001;
+        transition: transform 0.3s;
+      }
+
+      .hamburger:hover {
+        transform: scale(1.1);
+      }
+
+      .sidebar {
+        width: 260px;
+        background: var(--sidebar-bg);
+        padding: 20px 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        box-shadow: var(--shadow);
+        transition: transform 0.3s ease;
+        position: fixed;
+        height: 100%;
+        top: 0;
+        left: 0;
+        z-index: 1000;
+        transform: translateX(0);
+      }
+
+      .sidebar.collapsed {
+        transform: translateX(-100%);
+      }
+
+      .sidebar a {
+        width: 100%;
+        padding: 15px 25px;
+        text-decoration: none;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        transition: background 0.3s, transform 0.3s, color 0.3s;
+        border-left: 4px solid transparent;
+        font-weight: 500;
+        font-size: 1.1rem;
+        white-space: nowrap;
+      }
+
+      .sidebar a:hover,
+      .sidebar a.active {
+        background: var(--highlight);
+        transform: translateX(5px);
+        color: #ffffff;
+        border-left: 4px solid #ffffff;
+      }
+
+      .sidebar-icon {
+        font-size: 1.4rem;
+        color: #a0aec0;
+        transition: color 0.3s;
+      }
+
+      .sidebar a:hover .sidebar-icon,
+      .sidebar a.active .sidebar-icon {
+        color: #ffffff;
+      }
+
+      .close-btn {
+        display: none;
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        font-size: 2rem;
+        color: #ff6b9a;
+        cursor: pointer;
+        background: none;
+        border: none;
+        z-index: 1002;
+        transition: transform 0.3s, color 0.3s;
+      }
+
+      .close-btn:hover {
+        transform: scale(1.1);
+        color: #fff;
+      }
+
+      .sidebar.active .close-btn {
+        display: block;
+      }
+
+      .sidebar.active .hamburger {
+        display: none;
+      }
+
+      /* Header */
+      .header {
+        background: rgba(28, 32, 60, 0.98);
+        padding: 20px 40px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(12px);
+        position: relative;
+        z-index: 900;
+      }
+
+      .header h1 {
+        margin: 0;
+        font-size: 2.2rem;
+        color: #fff;
+        background: -webkit-linear-gradient(#e6e6fa, #a0aec0);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+      }
+
+      .header .right {
+        display: flex;
+        align-items: center;
+        gap: 25px;
+      }
+
+      .search-bar {
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        padding: 12px 25px;
+        border-radius: 30px;
+        color: #fff;
+        width: 300px;
+        transition: width 0.3s, box-shadow 0.3s;
+        font-size: 1.1rem;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+
+      .search-bar:focus {
+        width: 350px;
+        box-shadow: 0 0 15px rgba(0, 212, 255, 0.6);
+        outline: none;
+      }
+
+      .icons {
+        display: flex;
+        gap: 20px;
+      }
+
+      .icon {
+        width: 35px;
+        height: 35px;
+        background: linear-gradient(135deg, #ffffff, #d1d5db);
+        border-radius: 50%;
+        box-shadow: var(--shadow);
+        transition: transform 0.3s, box-shadow 0.3s;
+      }
+
+      .icon:hover {
+        transform: scale(1.15);
+        box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+      }
+
+      .user-avatar {
+        width: 45px;
+        height: 45px;
+        background: linear-gradient(135deg, #ffffff, #d1d5db);
+        border-radius: 50%;
+        box-shadow: var(--shadow);
+        transition: transform 0.3s, box-shadow 0.3s;
+      }
+
+      .user-avatar:hover {
+        transform: scale(1.15);
+        box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+      }
+
+      /* Stats */
+      .stats {
+        display: flex;
+        gap: 25px;
+        margin: 25px 0;
+        flex-wrap: wrap;
+      }
+
+      .stat-card {
+        cursor: pointer;
+        background: linear-gradient(
+          135deg,
+          var(--card-bg),
+          rgba(28, 32, 60, 0.8)
+        );
+        padding: 25px;
+        border-radius: 18px;
+        text-align: center;
+        min-width: 160px;
+        flex: 1;
+        transition: transform 0.3s, box-shadow 0.3s;
+        color: #fff;
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .stat-card:hover {
+        transform: translateY(-7px);
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.8);
+      }
+
+      .stat-card strong {
+        font-size: 1.5rem;
+        display: block;
+        margin-bottom: 5px;
+      }
+
+      /* Main Content */
+      .main-content {
+        flex: 1;
+        padding: 25px 40px;
+        overflow-y: auto; /* Vertical scrollbar only */
+        overflow-x: hidden; /* No horizontal scrollbar */
+        margin-left: 260px;
+        transition: margin-left 0.3s ease;
+        position: relative;
+        z-index: 800;
+      }
+
+      .main-content.shifted {
+        margin-left: 0;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: auto;
+        gap: 30px;
+      }
+
+      .card {
+        background: linear-gradient(
+          135deg,
+          var(--card-bg),
+          rgba(36, 40, 72, 0.95)
+        );
+        padding: 20px;
+        border-radius: 22px;
+        box-shadow: var(--shadow);
+        position: relative;
+        overflow: visible;
+        transition: transform 0.3s, box-shadow 0.3s;
+        backdrop-filter: blur(10px);
+        min-height: 260px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        min-width: 250px;
+      }
+
+      .card:hover {
+        transform: scale(1.03);
+        box-shadow: 0 12px 35px rgba(0, 0, 0, 0.9);
+      }
+
+      .card canvas {
+        width: 100% !important;
+        height: 220px !important;
+        max-height: 220px;
+        min-height: 180px;
+        min-width: 200px;
+        object-fit: contain;
+        flex-grow: 1;
+      }
+
+      /* Animation for circular charts: rotate only circle */
+      @keyframes rotateCircle {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .rotate-circle {
+        animation: rotateCircle 15s linear infinite;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Animation for half-circle: dynamic fill and color change */
+      @keyframes fillChange {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(0.95);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+
+      .animate-gauge {
+        animation: fillChange 2s ease-in-out infinite;
+      }
+
+      /* Oscillation and line-drawing for other charts */
+      @keyframes oscillateDraw {
+        0% {
+          transform: translateY(0);
+          stroke-dasharray: 0 100;
+        }
+        50% {
+          transform: translateY(-5px);
+          stroke-dasharray: 50 50;
+        }
+        75% {
+          transform: translateY(5px);
+          stroke-dasharray: 75 25;
+        }
+        100% {
+          transform: translateY(0);
+          stroke-dasharray: 100 0;
+        }
+      }
+
+      .oscillate {
+        animation: oscillateDraw 2s ease-in-out infinite;
+      }
+
+      /* Zoomed state */
+      .zoomed-chart {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(28, 32, 60, 0.95);
+        z-index: 1000;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .zoomed-chart canvas {
+        width: 80% !important;
+        height: 80% !important;
+        max-height: 80vh;
+        min-height: 300px;
+        box-shadow: var(--shadow);
+        border-radius: 15px;
+        object-fit: contain;
+      }
+
+      .close-btn {
+        position: absolute;
+        top: 30px;
+        right: 30px;
+        font-size: 2.5rem;
+        color: #ff6b9a;
+        cursor: pointer;
+        transition: transform 0.3s, color 0.3s;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .close-btn:hover {
+        transform: scale(1.2);
+        color: #fff;
+        background: rgba(255, 107, 154, 0.2);
+      }
+
+      /* Return animation */
+      @keyframes returnRotate {
+        from {
+          transform: rotate(0deg) scale(1.5);
+        }
+        to {
+          transform: rotate(360deg) scale(1);
+        }
+      }
+
+      /* Back Button */
+      .back-button {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 1rem;
+        color: #fff;
+        cursor: pointer;
+        padding: 10px 20px;
+        border-radius: 20px;
+        background: rgba(255, 107, 154, 0.3);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        transition: background 0.3s, transform 0.3s, box-shadow 0.3s;
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        z-index: 1000;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      }
+
+      .back-button:hover {
+        background: rgba(255, 107, 154, 0.5);
+        transform: scale(1.05);
+        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4);
+      }
+
+      /* Footer */
+      .footer {
+        background: rgba(28, 32, 60, 0.98);
+        padding: 15px 40px;
+        text-align: center;
+        color: #a0aec0;
+        font-size: 0.9rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(8px);
+      }
+
+      .footer p {
+        margin: 0;
+      }
+
+      .footer a {
+        color: #ff6b9a;
+        text-decoration: none;
+        transition: color 0.3s;
+      }
+
+      .footer a:hover {
+        color: #fff;
+      }
+
+      /* Responsive */
+      @media (max-width: 1000px) {
+        .hamburger {
+          display: block;
+        }
+        .sidebar {
+          transform: translateX(-200%);
+        }
+        .sidebar.active {
+          transform: translateX(0);
+        }
+        .main-content {
+          margin-left: 0;
+        }
+        .main-content.shifted {
+          margin-left: 0;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+          gap: 20px;
+        }
+        .header {
+          flex-direction: column;
+          gap: 15px;
+        }
+        .search-bar {
+          width: 100%;
+        }
+        .card {
+          padding: 15px;
+          min-height: 200px;
+          min-width: 180px;
+        }
+        .card canvas {
+          height: 180px !important;
+          max-height: 180px;
+          min-height: 140px;
+          min-width: 150px;
+        }
+        .card[style*="grid-column: span 2"] {
+          grid-column: span 1;
+        }
+        .back-button {
+          top: 70px;
+          right: 8px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .header h1 {
+          font-size: 1.6rem;
+        }
+        .stat-card {
+          padding: 10px;
+          min-width: 100%;
+        }
+        .card {
+          padding: 10px;
+          min-height: 180px;
+          min-width: 160px;
+        }
+        .search-bar {
+          padding: 8px 12px;
+        }
+        .grid {
+          gap: 10px;
+        }
+        .card canvas {
+          height: 160px !important;
+          max-height: 160px;
+          min-height: 120px;
+          min-width: 140px;
+        }
+        .sidebar {
+          padding: 8px;
+          gap: 5px;
+        }
+        .sidebar a {
+          padding: 6px 10px;
+          font-size: 0.85rem;
+          min-width: 80px;
+        }
+        .back-button {
+          padding: 8px 15px;
+          font-size: 0.9rem;
+          top: 10px;
+        }
+        .footer {
+          padding: 10px;
+          font-size: 0.8rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="back-button" onclick="goBack()">
+      <i class="fas fa-arrow-left"></i> Back
+    </div>
+    <button class="hamburger" onclick="toggleSidebar()">
+      <i class="fas fa-bars"></i>
+    </button>
+    <div class="dashboard-container">
+      <div class="sidebar" id="sidebar">
+        <button class="close-btn" onclick="toggleSidebar()">
+          <i class="fas fa-times"></i>
+        </button>
+        <a href="#" onclick="showSection('home')"
+          ><i class="fas fa-home sidebar-icon"></i>Home</a
+        >
+        <a href="#" onclick="showSection('profile')"
+          ><i class="fas fa-user sidebar-icon"></i>Profile</a
+        >
+        <a href="#" onclick="showSection('settings')"
+          ><i class="fas fa-cog sidebar-icon"></i>Settings</a
+        >
+        <a href="#" onclick="showSection('files')"
+          ><i class="fas fa-folder sidebar-icon"></i>Files</a
+        >
+        <a href="#" onclick="showSection('messages')"
+          ><i class="fas fa-envelope sidebar-icon"></i>Messages</a
+        >
+        <a href="#" onclick="showSection('support')"
+          ><i class="fas fa-headset sidebar-icon"></i>Support</a
+        >
+      </div>
+      <div class="main-content" id="mainContent">
+        <div class="header">
+          <h1>ReelPulse</h1>
+          <div class="right">
+            <input
+              type="text"
+              class="search-bar"
+              placeholder="Search reels, stats..."
+              onkeyup="filterDashboard(this.value)"
+            />
+            <div class="icons">
+              <div class="icon"></div>
+              <div class="icon"></div>
+              <div class="icon"></div>
+            </div>
+            <div class="user-avatar"></div>
+          </div>
+        </div>
+        <div class="stats" id="statsContainer">
+          <div
+            class="stat-card"
+            style="background: linear-gradient(135deg, #ff6b9a, #cc4d80)"
+            id="engagementCard"
+          >
+            <strong id="engagementValue">68.5%</strong> Engagement
+          </div>
+          <div
+            class="stat-card"
+            style="background: linear-gradient(135deg, #6b46c1, #553c9a)"
+            id="viewsCard"
+          >
+            <strong id="viewsValue">2,401</strong> Views
+          </div>
+          <div
+            class="stat-card"
+            style="background: linear-gradient(135deg, #00d4ff, #00aacc)"
+            id="reelsCard"
+          >
+            <strong id="reelsValue">9,112</strong> Reels
+          </div>
+          <div
+            class="stat-card"
+            style="background: linear-gradient(135deg, #f6ad55, #e59400)"
+            id="revenueCard"
+          >
+            <strong id="revenueValue">$2,128</strong> Revenue
+          </div>
+        </div>
+        <div id="dashboard-section" class="grid">
+          <div class="card oscillate" style="grid-column: span 2">
+            <canvas
+              id="horizontalBarChart"
+              ondblclick="zoomChart(this)"
+            ></canvas>
+          </div>
+          <div class="card oscillate">
+            <canvas id="waveChart1" ondblclick="zoomChart(this)"></canvas>
+          </div>
+          <div class="card">
+            <div class="rotate-circle">
+              <canvas id="pieChart" ondblclick="zoomChart(this)"></canvas>
+            </div>
+          </div>
+          <div class="card oscillate">
+            <canvas id="verticalBarChart" ondblclick="zoomChart(this)"></canvas>
+          </div>
+          <div class="card oscillate" style="grid-column: span 2">
+            <canvas id="lineChart" ondblclick="zoomChart(this)"></canvas>
+          </div>
+          <div class="card">
+            <h3
+              style="
+                color: #ff6b9a;
+                font-size: 1.4rem;
+                font-weight: bold;
+                text-align: center;
+                margin-bottom: 10px;
+              "
+            >
+              Engagement Rate (%)
+            </h3>
+            <canvas
+              id="gaugeChart1"
+              class="animate-gauge"
+              ondblclick="zoomChart(this)"
+              style="background: linear-gradient(135deg, #1e191b, #cc4d80)"
+            ></canvas>
+            <div
+              id="gaugeLabel1"
+              style="
+                position: absolute;
+                top: 77%;
+                left: 53%;
+                transform: translate(-50%, -50%);
+                font-size: 2.5rem;
+                font-weight: bold;
+                color: #fff;
+              "
+            ></div>
+          </div>
+          <div class="card oscillate">
+            <canvas id="dotChart" ondblclick="zoomChart(this)"></canvas>
+          </div>
+          <div class="card">
+            <h3
+              style="
+                color: #6b46c1;
+                font-size: 1.4rem;
+                font-weight: bold;
+                text-align: center;
+                margin-bottom: 10px;
+              "
+            >
+              View Retention (%)
+            </h3>
+            <canvas
+              id="gaugeChart2"
+              class="animate-gauge"
+              ondblclick="zoomChart(this)"
+              style="background: linear-gradient(135deg, #6b46c1, #553c9a)"
+            ></canvas>
+            <div
+              id="gaugeLabel2"
+              style="
+                position: absolute;
+                top: 77%;
+                left: 53%;
+                transform: translate(-50%, -50%);
+                font-size: 2.5rem;
+                font-weight: bold;
+                color: #fff;
+              "
+            ></div>
+          </div>
+          <div class="card oscillate">
+            <canvas id="waveChart2" ondblclick="zoomChart(this)"></canvas>
+          </div>
+          <div class="card">
+            <h3
+              style="
+                color: #00d4ff;
+                font-size: 1.4rem;
+                font-weight: bold;
+                text-align: center;
+                margin-bottom: 10px;
+              "
+            >
+              Conversion Rate (%)
+            </h3>
+            <canvas
+              id="gaugeChart3"
+              class="animate-gauge"
+              ondblclick="zoomChart(this)"
+            ></canvas>
+            <div
+              id="gaugeLabel3"
+              style="
+                position: absolute;
+                top: 77%;
+                left: 53%;
+                transform: translate(-50%, -50%);
+                font-size: 2.5rem;
+                font-weight: bold;
+                color: #fff;
+              "
+            ></div>
+          </div>
+          <div class="card oscillate" style="grid-column: span 2">
+            <canvas id="stackedBarChart" ondblclick="zoomChart(this)"></canvas>
+          </div>
+          <div class="card">
+            <canvas id="radarChart" ondblclick="zoomChart(this)"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="footer">
+      <p>
+        &copy; 2025 ReelPulse |
+        <a href="#">Privacy Policy</a> | <a href="#">Terms of Service</a> |
+        <a href="#">Contact Us</a>
+      </p>
+    </div>
+
+    <script>
+      const charts = {};
+      const apps = ["Reels", "Stories", "Live", "Highlights", "Clips"];
+      const colors = [
+        "#ff6b9a",
+        "#6b46c1",
+        "#00d4ff",
+        "#f6ad55",
+        "#4a90e2",
+        "#10b981",
+        "#ef4444",
+      ];
+
+      function getRandomColor() {
+        return colors[Math.floor(Math.random() * colors.length)];
+      }
+
+      function getRandomData(max) {
+        return Math.floor(Math.random() * 5) + 1; // Random increment between 1 and 5
+      }
+
+      // Initial stat values
+      let engagementValue = 68.5;
+      let viewsValue = 2401;
+      let reelsValue = 9112;
+      let revenueValue = 2128;
+
+      // Horizontal Bar Chart
+      charts.horizontalBar = new Chart(
+        document.getElementById("horizontalBarChart").getContext("2d"),
+        {
+          type: "bar",
+          data: {
+            labels: apps.slice(0, 4),
+            datasets: [
+              {
+                label: "Engagement",
+                data: [40000, 30000, 20000, 10000],
+                backgroundColor: apps.slice(0, 4).map(() => getRandomColor()),
+                borderWidth: 0,
+              },
+            ],
+          },
+          options: {
+            indexAxis: "y",
+            scales: { x: { beginAtZero: true } },
+            animation: { duration: 2000, easing: "easeOutQuad" },
+            responsive: true,
+            maintainAspectRatio: false,
+          },
+        }
+      );
+
+      // Wave Chart 1
+      charts.wave1 = new Chart(
+        document.getElementById("waveChart1").getContext("2d"),
+        {
+          type: "line",
+          data: {
+            labels: Array.from({ length: 20 }, (_, i) => i),
+            datasets: [
+              {
+                label: "Views",
+                data: Array.from({ length: 20 }, () => getRandomData(100)),
+                borderColor: getRandomColor(),
+                backgroundColor: "rgba(0, 212, 255, 0.3)",
+                fill: true,
+                tension: 0.4,
+              },
+            ],
+          },
+          options: {
+            scales: { x: { display: false }, y: { display: false } },
+            responsive: true,
+            maintainAspectRatio: false,
+          },
+        }
+      );
+
+      // Pie Chart
+      charts.pie = new Chart(
+        document.getElementById("pieChart").getContext("2d"),
+        {
+          type: "pie",
+          data: {
+            labels: apps.slice(0, 3),
+            datasets: [
+              {
+                data: [50, 30, 20],
+                backgroundColor: apps.slice(0, 3).map(() => getRandomColor()),
+              },
+            ],
+          },
+          options: {
+            animation: { animateRotate: true, duration: 2000 },
+            responsive: true,
+            maintainAspectRatio: false,
+          },
+        }
+      );
+
+      // Vertical Bar Chart
+      charts.verticalBar = new Chart(
+        document.getElementById("verticalBarChart").getContext("2d"),
+        {
+          type: "bar",
+          data: {
+            labels: apps.slice(0, 4),
+            datasets: [
+              {
+                label: "Reels Posted",
+                data: [40, 60, 30, 80],
+                backgroundColor: apps.slice(0, 4).map(() => getRandomColor()),
+              },
+            ],
+          },
+          options: {
+            animation: { duration: 2000, easing: "easeOutQuad" },
+            responsive: true,
+            maintainAspectRatio: false,
+          },
+        }
+      );
+
+      // Line Chart
+      charts.line = new Chart(
+        document.getElementById("lineChart").getContext("2d"),
+        {
+          type: "line",
+          data: {
+            labels: Array.from({ length: 30 }, (_, i) => i),
+            datasets: [
+              {
+                label: "Revenue Trend",
+                data: Array.from({ length: 30 }, () => getRandomData(100)),
+                borderColor: getRandomColor(),
+                backgroundColor: "rgba(107, 70, 193, 0.3)",
+                fill: true,
+                tension: 0.4,
+              },
+            ],
+          },
+          options: {
+            animation: { duration: 2000, easing: "easeOutQuad" },
+            responsive: true,
+            maintainAspectRatio: false,
+          },
+        }
+      );
+
+      // Gauge 1 (Dynamic with detailed data)
+      charts.gauge1 = new Chart(
+        document.getElementById("gaugeChart1").getContext("2d"),
+        {
+          type: "doughnut",
+          data: {
+            datasets: [
+              {
+                label: "Engagement Metrics",
+                data: [60, 40],
+                backgroundColor: ["#ff6b9a", "#2a2f4e"],
+              },
+            ],
+          },
+          options: {
+            cutout: "80%",
+            rotation: -90,
+            circumference: 180,
+            animation: false,
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                enabled: true,
+                callbacks: {
+                  label: (context) => {
+                    const value = context.raw;
+                    return `${
+                      context.dataset.label
+                    }: ${value}% (Updated: ${new Date().toLocaleTimeString()})`;
+                  },
+                },
+              },
+            },
+          },
+        }
+      );
+
+      // Dot Chart
+      charts.dot = new Chart(
+        document.getElementById("dotChart").getContext("2d"),
+        {
+          type: "scatter",
+          data: {
+            datasets: [
+              {
+                label: "Interactions",
+                data: Array.from({ length: 10 }, () => ({
+                  x: getRandomData(10),
+                  y: getRandomData(10),
+                })),
+                backgroundColor: getRandomColor(),
+              },
+            ],
+          },
+          options: {
+            scales: { x: { display: false }, y: { display: false } },
+            responsive: true,
+            maintainAspectRatio: false,
+          },
+        }
+      );
+
+      // Gauge 2 (Dynamic with detailed data)
+      charts.gauge2 = new Chart(
+        document.getElementById("gaugeChart2").getContext("2d"),
+        {
+          type: "doughnut",
+          data: {
+            datasets: [
+              {
+                label: "View Metrics",
+                data: [88, 12],
+                backgroundColor: ["#6b46c1", "#2a2f4e"],
+              },
+            ],
+          },
+          options: {
+            cutout: "80%",
+            rotation: -90,
+            circumference: 180,
+            animation: false,
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                enabled: true,
+                callbacks: {
+                  label: (context) => {
+                    const value = context.raw;
+                    return `${
+                      context.dataset.label
+                    }: ${value}% (Updated: ${new Date().toLocaleTimeString()})`;
+                  },
+                },
+              },
+            },
+          },
+        }
+      );
+
+      // Wave Chart 2
+      charts.wave2 = new Chart(
+        document.getElementById("waveChart2").getContext("2d"),
+        {
+          type: "line",
+          data: {
+            labels: Array.from({ length: 20 }, (_, i) => i),
+            datasets: [
+              {
+                label: "Likes",
+                data: Array.from({ length: 20 }, () => getRandomData(100)),
+                borderColor: getRandomColor(),
+                backgroundColor: "rgba(246, 173, 85, 0.3)",
+                fill: true,
+                tension: 0.4,
+              },
+            ],
+          },
+          options: {
+            scales: { x: { display: false }, y: { display: false } },
+            responsive: true,
+            maintainAspectRatio: false,
+          },
+        }
+      );
+
+      // Gauge 3 (Dynamic with detailed data)
+      charts.gauge3 = new Chart(
+        document.getElementById("gaugeChart3").getContext("2d"),
+        {
+          type: "doughnut",
+          data: {
+            datasets: [
+              {
+                label: "Conversion Metrics",
+                data: [21, 79],
+                backgroundColor: [getRandomColor(), "#2a2f4e"],
+              },
+            ],
+          },
+          options: {
+            cutout: "80%",
+            rotation: -90,
+            circumference: 180,
+            animation: false,
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                enabled: true,
+                callbacks: {
+                  label: (context) => {
+                    const value = context.raw;
+                    return `${
+                      context.dataset.label
+                    }: ${value}% (Updated: ${new Date().toLocaleTimeString()})`;
+                  },
+                },
+              },
+            },
+          },
+        }
+      );
+
+      // Stacked Bar Chart
+      charts.stackedBar = new Chart(
+        document.getElementById("stackedBarChart").getContext("2d"),
+        {
+          type: "bar",
+          data: {
+            labels: apps.slice(0, 4),
+            datasets: [
+              {
+                label: "Likes",
+                data: [50, 70, 40, 90],
+                backgroundColor: "#ff6b9a",
+              },
+              {
+                label: "Comments",
+                data: [30, 50, 20, 60],
+                backgroundColor: "#6b46c1",
+              },
+            ],
+          },
+          options: {
+            scales: {
+              x: { stacked: true },
+              y: { stacked: true, beginAtZero: true },
+            },
+            animation: { duration: 2000, easing: "easeOutQuad" },
+            responsive: true,
+            maintainAspectRatio: false,
+          },
+        }
+      );
+
+      // Radar Chart
+      charts.radar = new Chart(
+        document.getElementById("radarChart").getContext("2d"),
+        {
+          type: "radar",
+          data: {
+            labels: apps,
+            datasets: [
+              {
+                label: "Performance",
+                data: [80, 70, 60, 85, 75],
+                backgroundColor: "rgba(0, 212, 255, 0.2)",
+                borderColor: "#00d4ff",
+                borderWidth: 2,
+              },
+            ],
+          },
+          options: {
+            scales: { r: { beginAtZero: true } },
+            animation: { duration: 2000, easing: "easeOutQuad" },
+            responsive: true,
+            maintainAspectRatio: false,
+          },
+        }
+      );
+
+      // Update gauge labels dynamically
+      function updateGaugeLabels() {
+        const gauge1Value = charts.gauge1.data.datasets[0].data[0];
+        const gauge2Value = charts.gauge2.data.datasets[0].data[0];
+        const gauge3Value = charts.gauge3.data.datasets[0].data[0];
+        document.getElementById("gaugeLabel1").textContent = `${gauge1Value}%`;
+        document.getElementById("gaugeLabel2").textContent = `${gauge2Value}%`;
+        document.getElementById("gaugeLabel3").textContent = `${gauge3Value}%`;
+      }
+
+      // Update stat card values dynamically
+      function updateStatValues() {
+        engagementValue += getRandomData(5) / 10; // Increase by 0.1 to 0.5
+        viewsValue += getRandomData(10); // Increase by 1 to 10
+        reelsValue += getRandomData(20); // Increase by 1 to 20
+        revenueValue += getRandomData(50); // Increase by 1 to 50
+
+        document.getElementById("engagementValue").textContent =
+          engagementValue.toFixed(1) + "%";
+        document.getElementById("viewsValue").textContent =
+          Math.floor(viewsValue);
+        document.getElementById("reelsValue").textContent =
+          Math.floor(reelsValue);
+        document.getElementById("revenueValue").textContent =
+          "$" + Math.floor(revenueValue);
+      }
+
+      // Live updates with progressive drawing and color changes every 3 seconds
+      function updateChartData(chart, isGauge = false) {
+        if (chart.data.datasets) {
+          chart.data.datasets.forEach((dataset) => {
+            if (Array.isArray(dataset.data)) {
+              const progress = (Date.now() % 3000) / 3000;
+              if (isGauge) {
+                const fill = Math.floor(Math.random() * 100);
+                dataset.data = [fill, 100 - fill];
+                dataset.backgroundColor[0] = getRandomColor();
+                updateGaugeLabels();
+              } else {
+                dataset.data = dataset.data.map((d, i) =>
+                  i < dataset.data.length * progress ? getRandomData(100) : d
+                );
+              }
+              if (Array.isArray(dataset.backgroundColor) && !isGauge) {
+                dataset.backgroundColor = dataset.backgroundColor.map(() =>
+                  getRandomColor()
+                );
+              } else if (dataset.borderColor) {
+                dataset.borderColor = getRandomColor();
+              }
+            }
+            chart.update();
+          });
+        }
+      }
+
+      setInterval(() => {
+        updateStatValues();
+        updateChartData(charts.horizontalBar);
+        updateChartData(charts.wave1);
+        updateChartData(charts.pie);
+        updateChartData(charts.verticalBar);
+        updateChartData(charts.line);
+        updateChartData(charts.dot);
+        updateChartData(charts.gauge1, true);
+        updateChartData(charts.gauge2, true);
+        updateChartData(charts.wave2);
+        updateChartData(charts.gauge3, true);
+        updateChartData(charts.stackedBar);
+        updateChartData(charts.radar);
+      }, 3000);
+
+      // Zoom functionality
+      function zoomChart(canvas) {
+        const chartId = canvas.id;
+        const chart = charts[chartId];
+        const originalParent = canvas.parentElement;
+        const zoomedDiv = document.createElement("div");
+        zoomedDiv.className = "zoomed-chart";
+        zoomedDiv.innerHTML = `<canvas id="zoomed-${chartId}"></canvas><div class="close-btn" onclick="closeChart('${chartId}', this)">&times;</div>`;
+        document.body.appendChild(zoomedDiv);
+
+        const zoomedCanvas = zoomedDiv.querySelector(`#zoomed-${chartId}`);
+        zoomedCanvas.getContext("2d");
+        const zoomedChart = new Chart(zoomedCanvas, {
+          type: chart.config.type,
+          data: JSON.parse(JSON.stringify(chart.data)),
+          options: {
+            ...chart.options,
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 500, easing: "easeOutQuad" },
+            plugins: {
+              legend: {
+                display: true,
+                position: "top",
+                labels: {
+                  color: "#e6e6fa",
+                  font: {
+                    size: 14,
+                  },
+                },
+              },
+              tooltip: {
+                enabled: true,
+                mode: "index",
+                intersect: false,
+                backgroundColor: "rgba(28, 32, 60, 0.95)",
+                titleColor: "#e6e6fa",
+                bodyColor: "#e6e6fa",
+                borderColor: "#ff6b9a",
+                borderWidth: 1,
+                callbacks: {
+                  label: (context) => {
+                    const label = context.dataset.label || "";
+                    const value = context.raw || context.parsed;
+                    return (
+                      `${label}: ${value}% (Updated: ${new Date().toLocaleTimeString()})` ||
+                      `${label}: ${value}`
+                    );
+                  },
+                },
+              },
+            },
+            scales: {
+              x: {
+                display: true,
+                title: { display: true, text: chartId, color: "#e6e6fa" },
+              },
+              y: {
+                display: true,
+                title: {
+                  display: true,
+                  text: chart.data.datasets[0].label,
+                  color: "#e6e6fa",
+                },
+              },
+              r: {
+                display: true,
+                title: { display: true, text: "Score", color: "#e6e6fa" },
+              },
+            },
+          },
+        });
+
+        // Sync zoomed chart with current data
+        zoomedChart.data = JSON.parse(JSON.stringify(chart.data));
+        zoomedChart.update();
+        zoomedDiv.style.display = "flex";
+      }
+
+      // Close zoomed chart with rotation
+      function closeChart(chartId, closeBtn) {
+        const zoomedDiv = closeBtn.parentElement;
+        zoomedDiv.style.animation = "returnRotate 0.5s ease-out forwards";
+        setTimeout(() => {
+          zoomedDiv.remove();
+        }, 500);
+      }
+
+      // Toggle Sidebar
+      function toggleSidebar() {
+        const sidebar = document.getElementById("sidebar");
+        const mainContent = document.getElementById("mainContent");
+        const hamburger = document.querySelector(".hamburger");
+        const isCollapsed = sidebar.classList.contains("collapsed");
+
+        if (isCollapsed) {
+          sidebar.classList.remove("collapsed");
+          sidebar.classList.add("active");
+          hamburger.style.display = "none";
+          mainContent.classList.add("shifted");
+        } else {
+          sidebar.classList.add("collapsed");
+          sidebar.classList.remove("active");
+          hamburger.style.display = "block";
+          mainContent.classList.remove("shifted");
+        }
+      }
+
+      // Section switching
+      function showSection(section) {
+        const sidebarLinks = document.querySelectorAll(".sidebar a");
+        sidebarLinks.forEach((link) => link.classList.remove("active"));
+        event.target.classList.add("active");
+      }
+
+      // Search functionality (case-insensitive)
+      function filterDashboard(searchTerm) {
+        const cards = document.querySelectorAll(".card");
+        searchTerm = searchTerm.toLowerCase();
+        cards.forEach((card) => {
+          const chartId = card.querySelector("canvas").id.toLowerCase();
+          const label =
+            charts[chartId]?.data?.labels?.find((l) =>
+              l.toLowerCase().includes(searchTerm)
+            ) || "";
+          if (label || chartId.includes(searchTerm)) {
+            card.style.display = "block";
+          } else {
+            card.style.display = "none";
+          }
+        });
+      }
+
+      function goBack() {
+        if (document.referrer) {
+          window.history.back();
+        } else {
+          alert("No previous page found.");
+        }
+      }
+
+      // Initial setup based on screen width
+      window.addEventListener("load", () => {
+        const sidebar = document.getElementById("sidebar");
+        const mainContent = document.getElementById("mainContent");
+        const hamburger = document.querySelector(".hamburger");
+        if (window.innerWidth <= 1000) {
+          sidebar.classList.add("collapsed");
+          mainContent.classList.remove("shifted");
+          hamburger.style.display = "block";
+        } else {
+          sidebar.classList.remove("collapsed");
+          mainContent.classList.add("shifted");
+          hamburger.style.display = "none";
+        }
+        updateGaugeLabels();
+      });
+
+      window.addEventListener("resize", () => {
+        const sidebar = document.getElementById("sidebar");
+        const mainContent = document.getElementById("mainContent");
+        const hamburger = document.querySelector(".hamburger");
+        if (window.innerWidth <= 1000) {
+          sidebar.classList.add("collapsed");
+          mainContent.classList.remove("shifted");
+          hamburger.style.display = "block";
+          if (!sidebar.classList.contains("active")) {
+            sidebar.classList.remove("active");
+          }
+        } else {
+          sidebar.classList.remove("collapsed");
+          mainContent.classList.add("shifted");
+          hamburger.style.display = "none";
+          sidebar.classList.remove("active");
+        }
+      });
+    </script>
+  </body>
+</html>
