@@ -1,6 +1,4 @@
 node_modules/
-uploads/
-videos/
 temp/
 *.log
 .env

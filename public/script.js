@@ -15,6 +15,7 @@ let spaceCtx = null;
 let isInitialLoad = true;
 let fullReelMode = false;
 let autoPlay = false;
+let unlockedCategories = new Set(); // Track unlocked restricted categories
 
 // Colors for confetti
 const colors = [
@@ -26,6 +27,9 @@ const colors = [
   "#f97316",
   "#ff33a1",
 ];
+
+// Restricted categories
+const restrictedCategories = ["romantic", "Political", "Sadness", "gaming"];
 
 // Non-destructive loading spinner
 function showLoading(el) {
@@ -219,6 +223,58 @@ window.exitOTP = () => {
   document.getElementById("otpPopup")?.classList.add("hidden");
   localStorage.removeItem("token");
   showSection("welcome");
+};
+
+// Password prompt for restricted category
+window.promptPasswordForCategory = (category) => {
+  const popup = document.createElement("div");
+  popup.className = "popup";
+  popup.innerHTML = `
+    <div class="otp-animation">
+      <h3>Age Restricted Content</h3>
+      <p>Enter your current password to unlock "${category}"</p>
+      <input type="password" id="unlockPassword" placeholder="Current Password">
+      <p id="unlockError" class="error" style="display: none;"></p>
+      <div class="otp-buttons">
+        <button onclick="unlockCategory('${category.replace(/'/g, "\\'")}')">Unlock</button>
+        <button onclick="this.closest('.popup').remove()">Cancel</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(popup);
+  document.getElementById("unlockPassword").focus();
+};
+
+window.unlockCategory = async (category) => {
+  const password = document.getElementById("unlockPassword")?.value;
+  if (!password) {
+    document.getElementById("unlockError").textContent = "Password required";
+    document.getElementById("unlockError").style.display = "block";
+    return;
+  }
+  try {
+    const res = await fetch("/verify-password", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${localStorage.getItem("token")}`,
+      },
+      body: JSON.stringify({ password }),
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      unlockedCategories.add(category.toLowerCase());
+      document.querySelector(".popup")?.remove();
+      selectCategory(category);
+    } else {
+      document.getElementById("unlockError").textContent = data.error || "Invalid password";
+      document.getElementById("unlockError").style.display = "block";
+    }
+  } catch (error) {
+    console.error("Unlock error:", error);
+    document.getElementById("unlockError").textContent = "Unlock failed";
+    document.getElementById("unlockError").style.display = "block";
+  }
 };
 
 // Update like/dislike counts in navbar and add click handlers
@@ -748,6 +804,30 @@ async function handleRegisterSubmit(e) {
   const phone = normalizePhone(formData.get("phone"));
   formData.set("phone", phone);
 
+  // Client-side validation for name, password (server will also validate)
+  const name = formData.get("name");
+  if (name && !/^[a-zA-Z\s]+$/.test(name.trim())) {
+    registerErrorEl.textContent = "Name must contain only characters (letters and spaces)";
+    removeSpinner();
+    return;
+  }
+  const password = formData.get("password");
+  if (password && password.length < 6) {
+    registerErrorEl.textContent = "Password must be at least 6 characters";
+    removeSpinner();
+    return;
+  }
+  if (password && !/[a-zA-Z]/.test(password)) {
+    registerErrorEl.textContent = "Password must contain at least one letter";
+    removeSpinner();
+    return;
+  }
+  if (password && !/[\d!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+    registerErrorEl.textContent = "Password must contain at least one digit or special character";
+    removeSpinner();
+    return;
+  }
+
   try {
     console.log("Registering with phone:", phone);
     const res = await fetch("/register", {
@@ -784,6 +864,30 @@ async function handleEditSubmit(e) {
   const removeSpinner = showLoading(editProfile);
   const formData = new FormData(e.target);
 
+  // Client-side validation for name, password
+  const name = formData.get("name");
+  if (name && !/^[a-zA-Z\s]+$/.test(name.trim())) {
+    editErrorEl.textContent = "Name must contain only characters (letters and spaces)";
+    removeSpinner();
+    return;
+  }
+  const password = formData.get("password");
+  if (password && password.length < 6) {
+    editErrorEl.textContent = "Password must be at least 6 characters";
+    removeSpinner();
+    return;
+  }
+  if (password && !/[a-zA-Z]/.test(password)) {
+    editErrorEl.textContent = "Password must contain at least one letter";
+    removeSpinner();
+    return;
+  }
+  if (password && !/[\d!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+    editErrorEl.textContent = "Password must contain at least one digit or special character";
+    removeSpinner();
+    return;
+  }
+
   try {
     const res = await fetch("/edit-profile", {
       method: "POST",
@@ -795,6 +899,8 @@ async function handleEditSubmit(e) {
     user = response;
     await loadUser();
     hideEditProfile();
+    // Reload categories if age changed
+    await loadCategories();
   } catch (error) {
     console.error("Error editing profile:", error.message);
     editErrorEl.textContent = error.message || "Profile update failed";
@@ -915,26 +1021,49 @@ async function loadCategories() {
     );
     if (categorySummary)
       categorySummary.innerText = `Explore Categories: ${
-        cats.join(", ") || "None"
+        cats.map(c => c.name).join(", ") || "None"
       }`;
     if (categoriesList) {
       categoriesList.innerHTML = "";
-      cats.forEach((cat) => {
+      cats.forEach((catObj) => {
         const li = document.createElement("li");
-        li.innerText = cat.charAt(0).toUpperCase() + cat.slice(1);
-        li.onclick = () => selectCategory(cat);
+        const catName = catObj.name.charAt(0).toUpperCase() + catObj.name.slice(1);
+        li.innerText = catName;
+        const isRestricted = catObj.isRestricted && !unlockedCategories.has(catObj.name.toLowerCase());
+        if (isRestricted) {
+          li.innerHTML += " 🔒"; // Lock icon
+          li.style.opacity = "0.6";
+          li.style.cursor = "pointer";
+          li.title = "Age restricted. Enter password to unlock.";
+          li.onclick = () => promptPasswordForCategory(catObj.name);
+        } else {
+          li.onclick = () => selectCategory(catObj.name);
+        }
         categoriesList.appendChild(li);
       });
     }
     if (hamburgerCategoriesList) {
       hamburgerCategoriesList.innerHTML = "";
-      cats.forEach((cat) => {
+      cats.forEach((catObj) => {
         const li = document.createElement("li");
-        li.innerText = cat.charAt(0).toUpperCase() + cat.slice(1);
-        li.onclick = () => {
-          selectCategory(cat);
-          document.getElementById("categoryMenu").classList.add("hidden");
-        };
+        const catName = catObj.name.charAt(0).toUpperCase() + catObj.name.slice(1);
+        li.innerText = catName;
+        const isRestricted = catObj.isRestricted && !unlockedCategories.has(catObj.name.toLowerCase());
+        if (isRestricted) {
+          li.innerHTML += " 🔒"; // Lock icon
+          li.style.opacity = "0.6";
+          li.style.cursor = "pointer";
+          li.title = "Age restricted. Enter password to unlock.";
+          li.onclick = () => {
+            promptPasswordForCategory(catObj.name);
+            document.getElementById("categoryMenu").classList.add("hidden");
+          };
+        } else {
+          li.onclick = () => {
+            selectCategory(catObj.name);
+            document.getElementById("categoryMenu").classList.add("hidden");
+          };
+        }
         hamburgerCategoriesList.appendChild(li);
       });
     }
@@ -984,7 +1113,16 @@ async function loadMoreReels(direction = "next") {
       });
       if (!catRes.ok) throw new Error("Categories fetch failed");
       const cats = await catRes.json();
-      const randomCat = cats[Math.floor(Math.random() * cats.length)];
+      // Filter non-restricted or unlocked
+      const availableCats = cats.filter(catObj => 
+        !catObj.isRestricted || unlockedCategories.has(catObj.name.toLowerCase())
+      );
+      if (availableCats.length === 0) {
+        container.innerHTML = "<p>No accessible categories available.</p>";
+        removeSpinner();
+        return;
+      }
+      const randomCat = availableCats[Math.floor(Math.random() * availableCats.length)].name;
       const vidRes = await fetch(`/videos/${randomCat}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
       });
@@ -1165,15 +1303,16 @@ async function loadInteraction(video, index) {
     if (likes) likes.innerText = data.likes || 0;
     if (dislikes) dislikes.innerText = data.dislikes || 0;
     if (commentsDiv) {
+      // Updated to handle enriched comment objects from backend
       commentsDiv.innerHTML = (data.comments || [])
-        .map((c) => `<p>${c}</p>`)
+        .map((c) => `<p>${c.name}: ${c.comment}</p>`)
         .join("");
-      if (data.comments && data.comments.length > 0) {
-        commentsDiv.classList.remove("hidden");
-        if (toggleButton) toggleButton.classList.remove("hidden");
-      } else {
-        commentsDiv.classList.add("hidden");
-        if (toggleButton) toggleButton.classList.add("hidden");
+      const hasComments = data.comments && data.comments.length > 0;
+      commentsDiv.classList.toggle("hidden", !hasComments);
+      if (toggleButton) {
+        toggleButton.classList.toggle("hidden", !hasComments);
+        // Set initial icon based on visibility
+        toggleButton.innerText = commentsDiv.classList.contains("hidden") ? "💬" : "🙈";
       }
     }
     // Update button states based on user's interaction history
@@ -1313,12 +1452,22 @@ window.addComment = async (video, index) => {
     const commentsDiv = document.getElementById(`comments-${index}`);
     const toggleButton = document.getElementById(`toggle-comment-${index}`);
     if (commentsDiv) {
+      // Updated to handle enriched comment objects from backend
       commentsDiv.innerHTML = (data.comments || [])
-        .map((c) => `<p>${c}</p>`)
+        .map((c) => `<p>${c.name}: ${c.comment}</p>`)
         .join("");
-      commentsDiv.classList.remove("hidden");
-      if (toggleButton) toggleButton.classList.remove("hidden");
+      const hasComments = data.comments && data.comments.length > 0;
+      commentsDiv.classList.toggle("hidden", !hasComments);
+      if (toggleButton) {
+        toggleButton.classList.toggle("hidden", !hasComments);
+        // Set icon based on visibility after update
+        toggleButton.innerText = commentsDiv.classList.contains("hidden") ? "💬" : "🙈";
+      }
       commentInput.value = "";
+      // Scroll to comments if shown
+      if (!commentsDiv.classList.contains("hidden")) {
+        commentsDiv.scrollIntoView({ behavior: "smooth" });
+      }
     }
   } catch (error) {
     console.error("Error adding comment:", error.message);
@@ -1329,17 +1478,19 @@ window.addComment = async (video, index) => {
 window.toggleComments = async (index) => {
   const commentsDiv = document.getElementById(`comments-${index}`);
   const toggleButton = document.getElementById(`toggle-comment-${index}`);
-  if (commentsDiv) {
+  if (commentsDiv && toggleButton) {
     const isHidden = commentsDiv.classList.contains("hidden");
     commentsDiv.classList.toggle("hidden");
-    if (toggleButton) {
-      toggleButton.innerText = commentsDiv.classList.contains("hidden")
-        ? "💬"
-        : "🙈";
-    }
+    toggleButton.innerText = commentsDiv.classList.contains("hidden")
+      ? "💬"
+      : "🙈";
     if (isHidden) {
+      // Was hidden, now showing: reload fresh data
       await loadInteraction(videoList[currentIndex], index);
+      // Scroll to comments
+      commentsDiv.scrollIntoView({ behavior: "smooth" });
     }
+    // No need to reload when hiding, just toggle visibility
   }
 };
 
@@ -1399,6 +1550,7 @@ window.confirmLogout = () => {
 window.logout = () => {
   localStorage.removeItem("token");
   user = null;
+  unlockedCategories.clear(); // Reset unlocks
   showSection("welcome");
 };
 
@@ -1708,3 +1860,4 @@ function loadInReels(path) {
     });
   }
 }
+

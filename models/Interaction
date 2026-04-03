@@ -1,0 +1,16 @@
+const mongoose = require('mongoose');
+
+const InteractionSchema = new mongoose.Schema({
+  video: { type: String, unique: true, required: true },
+  likes: { type: Number, default: 0 },
+  dislikes: { type: Number, default: 0 },
+  comments: [{
+    user: { type: String, ref: 'User.phone' },
+    comment: { type: String },
+    timestamp: { type: Date, default: Date.now }
+  }],
+  likedBy: [{ type: String, ref: 'User.phone' }],
+  dislikedBy: [{ type: String, ref: 'User.phone' }]
+});
+
+module.exports = mongoose.model('Interaction', InteractionSchema);
